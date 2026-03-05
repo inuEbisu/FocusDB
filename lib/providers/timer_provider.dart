@@ -1,0 +1,210 @@
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'timer_provider.g.dart';
+
+enum TimerMode { countdown, countup }
+
+enum TimerStatus { idle, running, backgroundWarning, done, failed }
+
+class TimerState {
+  const TimerState({
+    this.mode = TimerMode.countdown,
+    this.status = TimerStatus.idle,
+    this.totalSeconds = 25 * 60,
+    this.elapsedSeconds = 0,
+    this.warningSecondsLeft = 5,
+    this.sessionStartTime,
+  });
+
+  final TimerMode mode;
+  final TimerStatus status;
+
+  /// For countdown: the initial duration set by user (seconds).
+  final int totalSeconds;
+
+  /// Seconds elapsed since the session started (excluding background time).
+  final int elapsedSeconds;
+
+  /// Counts down from 5 when app goes to background.
+  final int warningSecondsLeft;
+
+  final DateTime? sessionStartTime;
+
+  /// Seconds remaining (countdown only).
+  int get remainingSeconds =>
+      (totalSeconds - elapsedSeconds).clamp(0, totalSeconds);
+
+  TimerState copyWith({
+    TimerMode? mode,
+    TimerStatus? status,
+    int? totalSeconds,
+    int? elapsedSeconds,
+    int? warningSecondsLeft,
+    DateTime? sessionStartTime,
+    bool clearSessionStartTime = false,
+  }) {
+    return TimerState(
+      mode: mode ?? this.mode,
+      status: status ?? this.status,
+      totalSeconds: totalSeconds ?? this.totalSeconds,
+      elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
+      warningSecondsLeft: warningSecondsLeft ?? this.warningSecondsLeft,
+      sessionStartTime: clearSessionStartTime
+          ? null
+          : (sessionStartTime ?? this.sessionStartTime),
+    );
+  }
+}
+
+@riverpod
+class TimerNotifier extends _$TimerNotifier {
+  Timer? _ticker;
+  Timer? _warningTicker;
+
+  /// Elapsed seconds frozen at the moment the app went to background.
+  int _pausedElapsed = 0;
+
+  /// Wall-clock time when the app went to background.
+  DateTime? _backgroundTime;
+
+  /// Total seconds the session has been paused (background) so far.
+  /// Used to compute elapsed = now - sessionStartTime - _totalPausedSeconds.
+  int _totalPausedSeconds = 0;
+
+  @override
+  TimerState build() => const TimerState();
+
+  // Public API
+
+  void setMode(TimerMode mode) {
+    assert(state.status == TimerStatus.idle);
+    state = state.copyWith(mode: mode);
+  }
+
+  void setDuration(int seconds) {
+    assert(state.status == TimerStatus.idle);
+    assert(state.mode == TimerMode.countdown);
+    state = state.copyWith(totalSeconds: seconds);
+  }
+
+  void start() {
+    assert(state.status == TimerStatus.idle);
+    _totalPausedSeconds = 0;
+    _backgroundTime = null;
+    state = state.copyWith(
+      status: TimerStatus.running,
+      elapsedSeconds: 0,
+      warningSecondsLeft: 5,
+      sessionStartTime: DateTime.now(),
+    );
+    _startTicker();
+  }
+
+  void stop() {
+    _cancelAll();
+    _totalPausedSeconds = 0;
+    _backgroundTime = null;
+    state = state.copyWith(
+      status: TimerStatus.idle,
+      elapsedSeconds: 0,
+      warningSecondsLeft: 5,
+      clearSessionStartTime: true,
+    );
+  }
+
+  /// Called when app goes to background.
+  void onBackground() {
+    if (state.status != TimerStatus.running) return;
+    _cancelTicker();
+    _pausedElapsed = state.elapsedSeconds;
+    _backgroundTime = DateTime.now();
+    state = state.copyWith(
+      status: TimerStatus.backgroundWarning,
+      warningSecondsLeft: 5,
+    );
+    _startWarningTicker();
+  }
+
+  /// Called when app returns to foreground.
+  void onForeground() {
+    if (state.status != TimerStatus.backgroundWarning) return;
+    _cancelWarningTicker();
+
+    final bgTime = _backgroundTime;
+    if (bgTime != null) {
+      final secondsInBackground =
+          DateTime.now().difference(bgTime).inSeconds;
+      if (secondsInBackground > 5) {
+        // Been away too long — fail the session.
+        state = state.copyWith(
+          status: TimerStatus.failed,
+          elapsedSeconds: _pausedElapsed,
+          warningSecondsLeft: 0,
+        );
+        _backgroundTime = null;
+        return;
+      }
+      // Accumulate the time spent in background so it's excluded from elapsed.
+      _totalPausedSeconds += secondsInBackground;
+    }
+    _backgroundTime = null;
+    state = state.copyWith(status: TimerStatus.running);
+    _startTicker();
+  }
+
+  // Private helpers
+
+  void _startTicker() {
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      final start = state.sessionStartTime;
+      if (start == null) return;
+
+      final elapsed =
+          DateTime.now().difference(start).inSeconds - _totalPausedSeconds;
+      final next = elapsed.clamp(0, state.totalSeconds + 1);
+
+      if (state.mode == TimerMode.countdown && next >= state.totalSeconds) {
+        _cancelAll();
+        state = state.copyWith(
+          elapsedSeconds: state.totalSeconds,
+          status: TimerStatus.done,
+        );
+      } else {
+        state = state.copyWith(elapsedSeconds: next);
+      }
+    });
+  }
+
+  void _startWarningTicker() {
+    _warningTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      final left = state.warningSecondsLeft - 1;
+      if (left <= 0) {
+        _cancelAll();
+        state = state.copyWith(
+          status: TimerStatus.failed,
+          warningSecondsLeft: 0,
+          elapsedSeconds: _pausedElapsed,
+        );
+      } else {
+        state = state.copyWith(warningSecondsLeft: left);
+      }
+    });
+  }
+
+  void _cancelTicker() {
+    _ticker?.cancel();
+    _ticker = null;
+  }
+
+  void _cancelWarningTicker() {
+    _warningTicker?.cancel();
+    _warningTicker = null;
+  }
+
+  void _cancelAll() {
+    _cancelTicker();
+    _cancelWarningTicker();
+  }
+}
