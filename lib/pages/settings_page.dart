@@ -233,7 +233,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         ),
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-          title: const Text('TLS (https/wss)'),
+          title: const Text('TLS'),
           value: _tls,
           onChanged: (v) => setState(() => _tls = v),
         ),
