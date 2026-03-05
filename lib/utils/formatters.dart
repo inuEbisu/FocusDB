@@ -32,5 +32,6 @@ String formatDateLabel(DateTime d) {
   if (d == today) return '今天';
   final yesterday = today.subtract(const Duration(days: 1));
   if (d == yesterday) return '昨天';
-  return '${d.month}月${d.day}日';
+  if (d.year == today.year) return '${d.month} 月 ${d.day} 日';
+  return '${d.year} 年 ${d.month} 月 ${d.day} 日';
 }
