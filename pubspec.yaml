@@ -2,7 +2,7 @@ name: focusdb
 description: "A focus timer app with multiplayer room support."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -53,6 +53,9 @@ dependencies:
   # UUID generation
   uuid: ^4.5.1
 
+  shared_preferences: ^2.5.4
+  flutter_image_compress: ^2.4.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -71,7 +74,6 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.

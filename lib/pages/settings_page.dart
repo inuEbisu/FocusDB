@@ -1,12 +1,295 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import '../providers/settings_provider.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settingsAsync = ref.watch(settingsNotifierProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('设置')),
+      body: settingsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => Center(child: SelectableText('$e\n\n$st')),
+        data: (settings) => _SettingsBody(settings: settings),
+      ),
+    );
+  }
+}
+
+class _SettingsBody extends ConsumerStatefulWidget {
+  const _SettingsBody({required this.settings});
+  final AppSettings settings;
+
+  @override
+  ConsumerState<_SettingsBody> createState() => _SettingsBodyState();
+}
+
+class _SettingsBodyState extends ConsumerState<_SettingsBody> {
+  late final TextEditingController _nicknameCtrl;
+  late final TextEditingController _endpointCtrl;
+  final TextEditingController _passwordCtrl = TextEditingController();
+  bool _connecting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nicknameCtrl = TextEditingController(text: widget.settings.nickname);
+    _endpointCtrl = TextEditingController(text: widget.settings.serverEndpoint);
+  }
+
+  @override
+  void dispose() {
+    _nicknameCtrl.dispose();
+    _endpointCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  AppSettings get _current => widget.settings;
+  SettingsNotifier get _notifier => ref.read(settingsNotifierProvider.notifier);
+
+  Future<void> _pickAvatar() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+
+    final bytes = await file.readAsBytes();
+    final compressed = await FlutterImageCompress.compressWithList(
+      bytes,
+      minWidth: 256,
+      minHeight: 256,
+      quality: 80,
+      format: CompressFormat.jpeg,
+    );
+    final base64 = base64Encode(compressed);
+    await _notifier.save(_current.copyWith(avatarBase64: base64));
+  }
+
+  Future<void> _saveNickname() async {
+    final name = _nicknameCtrl.text.trim();
+    if (name == _current.nickname) return;
+    await _notifier.save(_current.copyWith(nickname: name));
+  }
+
+  Future<void> _setTheme(ThemeMode mode) async {
+    await _notifier.save(_current.copyWith(themeMode: mode));
+  }
+
+  Future<void> _connect() async {
+    final endpoint = _endpointCtrl.text.trim();
+    final password = _passwordCtrl.text;
+    if (endpoint.isEmpty || password.isEmpty) return;
+
+    setState(() => _connecting = true);
+    try {
+      // Save endpoint regardless, then attempt auth.
+      await _notifier.save(_current.copyWith(serverEndpoint: endpoint));
+      final token = await _authenticate(endpoint, password);
+      await _notifier.save(
+        ref
+            .read(settingsNotifierProvider)
+            .requireValue
+            .copyWith(serverToken: token),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('连接成功')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('连接失败: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _connecting = false);
+    }
+  }
+
+  Future<String> _authenticate(String endpoint, String password) async {
+    // TODO: implement real HTTP auth call to server.
+    // POST $endpoint/auth with {"password": password}
+    // Returns {"token": "..."}
+    throw UnimplementedError('服务器认证尚未实现');
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('设置')),
+    // Re-read settings in case they were updated.
+    final settings =
+        ref.watch(settingsNotifierProvider).valueOrNull ?? _current;
+    final theme = Theme.of(context);
+
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      children: [
+        // Profile section
+        _SectionHeader(label: '个人信息'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          child: Row(
+            children: [
+              _AvatarWidget(base64: settings.avatarBase64, onTap: _pickAvatar),
+              const SizedBox(width: 20),
+              Expanded(
+                child: TextField(
+                  controller: _nicknameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: '昵称',
+                    border: OutlineInputBorder(),
+                  ),
+                  onEditingComplete: _saveNickname,
+                  onTapOutside: (_) => _saveNickname(),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const Divider(),
+
+        // Theme section
+        _SectionHeader(label: '外观'),
+        RadioGroup<ThemeMode>(
+          groupValue: settings.themeMode,
+          onChanged: (v) {
+            if (v != null) _setTheme(v);
+          },
+          child: Column(
+            children: ThemeMode.values
+                .map(
+                  (mode) => RadioListTile<ThemeMode>(
+                    title: Text(_themeModeLabel(mode)),
+                    value: mode,
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+
+        const Divider(),
+
+        // Server section
+        _SectionHeader(label: '服务器'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+          child: TextField(
+            controller: _endpointCtrl,
+            decoration: const InputDecoration(
+              labelText: '服务器地址',
+              hintText: 'ws://192.168.1.x:8080',
+              border: OutlineInputBorder(),
+            ),
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: TextField(
+            controller: _passwordCtrl,
+            decoration: const InputDecoration(
+              labelText: '密码',
+              border: OutlineInputBorder(),
+            ),
+            obscureText: true,
+          ),
+        ),
+        if (settings.serverToken != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              '已连接',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: FilledButton(
+            onPressed: _connecting ? null : _connect,
+            child: _connecting
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('连接'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _themeModeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => '跟随系统',
+    ThemeMode.light => '亮色',
+    ThemeMode.dark => '暗色',
+  };
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarWidget extends StatelessWidget {
+  const _AvatarWidget({required this.base64, required this.onTap});
+  final String? base64;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Uint8List? bytes = base64 != null ? base64Decode(base64!) : null;
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundImage: bytes != null ? MemoryImage(bytes) : null,
+            child: bytes == null
+                ? const Icon(Icons.person_outline, size: 36)
+                : null,
+          ),
+          Positioned(
+            bottom: 0,
+            right: 0,
+            child: CircleAvatar(
+              radius: 12,
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              child: Icon(
+                Icons.edit,
+                size: 14,
+                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
