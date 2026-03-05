@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'providers/lifecycle_observer.dart';
+import 'utils/lifecycle_observer.dart';
 import 'router.dart';
 
 void main() {
