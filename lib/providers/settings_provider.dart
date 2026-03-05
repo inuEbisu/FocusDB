@@ -11,14 +11,14 @@ class AppSettings {
     this.avatarBase64,
     this.themeMode = ThemeMode.system,
     this.serverEndpoint = '',
-    this.serverToken,
+    this.serverPassword,
   });
 
   final String nickname;
   final String? avatarBase64; // compressed JPEG, base64-encoded
   final ThemeMode themeMode;
   final String serverEndpoint;
-  final String? serverToken;
+  final String? serverPassword;
 
   AppSettings copyWith({
     String? nickname,
@@ -26,15 +26,17 @@ class AppSettings {
     bool clearAvatar = false,
     ThemeMode? themeMode,
     String? serverEndpoint,
-    String? serverToken,
-    bool clearToken = false,
+    String? serverPassword,
+    bool clearPassword = false,
   }) {
     return AppSettings(
       nickname: nickname ?? this.nickname,
       avatarBase64: clearAvatar ? null : (avatarBase64 ?? this.avatarBase64),
       themeMode: themeMode ?? this.themeMode,
       serverEndpoint: serverEndpoint ?? this.serverEndpoint,
-      serverToken: clearToken ? null : (serverToken ?? this.serverToken),
+      serverPassword: clearPassword
+          ? null
+          : (serverPassword ?? this.serverPassword),
     );
   }
 
@@ -43,7 +45,7 @@ class AppSettings {
     'avatarBase64': avatarBase64,
     'themeMode': themeMode.index,
     'serverEndpoint': serverEndpoint,
-    'serverToken': serverToken,
+    'serverPassword': serverPassword,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -51,7 +53,7 @@ class AppSettings {
     avatarBase64: json['avatarBase64'] as String?,
     themeMode: ThemeMode.values[json['themeMode'] as int? ?? 0],
     serverEndpoint: json['serverEndpoint'] as String? ?? '',
-    serverToken: json['serverToken'] as String?,
+    serverPassword: json['serverPassword'] as String? ?? '',
   );
 }
 

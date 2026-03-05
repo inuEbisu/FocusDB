@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
@@ -36,7 +37,7 @@ class _SettingsBody extends ConsumerStatefulWidget {
 class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   late final TextEditingController _nicknameCtrl;
   late final TextEditingController _endpointCtrl;
-  final TextEditingController _passwordCtrl = TextEditingController();
+  late final TextEditingController _passwordCtrl;
   bool _connecting = false;
 
   @override
@@ -44,6 +45,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     super.initState();
     _nicknameCtrl = TextEditingController(text: widget.settings.nickname);
     _endpointCtrl = TextEditingController(text: widget.settings.serverEndpoint);
+    _passwordCtrl = TextEditingController(text: widget.settings.serverPassword ?? '');
   }
 
   @override
@@ -99,14 +101,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
     setState(() => _connecting = true);
     try {
-      // Save endpoint regardless, then attempt auth.
-      await _notifier.save(_current.copyWith(serverEndpoint: endpoint));
-      final token = await _authenticate(endpoint, password);
+      await _authenticate(endpoint, password);
       await _notifier.save(
-        ref
-            .read(settingsNotifierProvider)
-            .requireValue
-            .copyWith(serverToken: token),
+        _current.copyWith(serverEndpoint: endpoint, serverPassword: password),
       );
       if (mounted) {
         ScaffoldMessenger.of(
@@ -124,11 +121,31 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     }
   }
 
-  Future<String> _authenticate(String endpoint, String password) async {
-    // TODO: implement real HTTP auth call to server.
-    // POST $endpoint/auth with {"password": password}
-    // Returns {"token": "..."}
-    throw UnimplementedError('服务器认证尚未实现');
+  Future<void> _authenticate(String endpoint, String password) async {
+    final httpBase = endpoint
+        .replaceFirst('wss://', 'https://')
+        .replaceFirst('ws://', 'http://');
+    final base = httpBase.endsWith('/')
+        ? httpBase.substring(0, httpBase.length - 1)
+        : httpBase;
+
+    final uri = Uri.parse(
+      '$base/rooms',
+    ).replace(queryParameters: {'password': password});
+
+    final client = HttpClient();
+    try {
+      final request = await client.postUrl(uri);
+      request.contentLength = 0;
+      final response = await request.close();
+
+      if (response.statusCode == 401) throw Exception('密码错误');
+      if (response.statusCode != 201) {
+        throw Exception('连接失败 (${response.statusCode})');
+      }
+    } finally {
+      client.close();
+    }
   }
 
   @override
@@ -213,7 +230,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             obscureText: true,
           ),
         ),
-        if (settings.serverToken != null)
+        if (settings.serverPassword != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(

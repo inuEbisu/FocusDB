@@ -6,7 +6,7 @@ part of 'settings_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$settingsNotifierHash() => r'59ccba69b4b83d378392b9d0cab9b1de3f12e07b';
+String _$settingsNotifierHash() => r'd5fbccf15039396eb67f81dff2c0140db4193d38';
 
 /// See also [SettingsNotifier].
 @ProviderFor(SettingsNotifier)
