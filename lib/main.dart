@@ -4,6 +4,7 @@ import 'providers/lifecycle_observer.dart';
 import 'router.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const ProviderScope(child: FocusDBApp()));
 }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../database/app_database.dart';
+import '../repositories/session_repository.dart';
 
 part 'timer_provider.g.dart';
 
@@ -70,7 +71,6 @@ class TimerNotifier extends _$TimerNotifier {
   DateTime? _backgroundTime;
 
   /// Total seconds the session has been paused (background) so far.
-  /// Used to compute elapsed = now - sessionStartTime - _totalPausedSeconds.
   int _totalPausedSeconds = 0;
 
   @override
@@ -137,16 +137,10 @@ class TimerNotifier extends _$TimerNotifier {
       final secondsInBackground =
           DateTime.now().difference(bgTime).inSeconds;
       if (secondsInBackground > 5) {
-        // Been away too long — fail the session.
-        state = state.copyWith(
-          status: TimerStatus.failed,
-          elapsedSeconds: _pausedElapsed,
-          warningSecondsLeft: 0,
-        );
+        _fail(elapsedSeconds: _pausedElapsed);
         _backgroundTime = null;
         return;
       }
-      // Accumulate the time spent in background so it's excluded from elapsed.
       _totalPausedSeconds += secondsInBackground;
     }
     _backgroundTime = null;
@@ -167,6 +161,12 @@ class TimerNotifier extends _$TimerNotifier {
 
       if (state.mode == TimerMode.countdown && next >= state.totalSeconds) {
         _cancelAll();
+        _saveSession(
+          startTime: state.sessionStartTime!,
+          durationSeconds: state.totalSeconds,
+          mode: state.mode,
+          status: FocusStatus.success,
+        );
         state = state.copyWith(
           elapsedSeconds: state.totalSeconds,
           status: TimerStatus.done,
@@ -182,15 +182,50 @@ class TimerNotifier extends _$TimerNotifier {
       final left = state.warningSecondsLeft - 1;
       if (left <= 0) {
         _cancelAll();
-        state = state.copyWith(
-          status: TimerStatus.failed,
-          warningSecondsLeft: 0,
-          elapsedSeconds: _pausedElapsed,
-        );
+        _fail(elapsedSeconds: _pausedElapsed);
       } else {
         state = state.copyWith(warningSecondsLeft: left);
       }
     });
+  }
+
+  void _fail({required int elapsedSeconds}) {
+    _saveSession(
+      startTime: state.sessionStartTime ?? DateTime.now(),
+      durationSeconds: elapsedSeconds,
+      mode: state.mode,
+      status: FocusStatus.failed,
+    );
+    state = state.copyWith(
+      status: TimerStatus.failed,
+      warningSecondsLeft: 0,
+      elapsedSeconds: elapsedSeconds,
+    );
+  }
+
+  void _saveSession({
+    required DateTime startTime,
+    required int durationSeconds,
+    required TimerMode mode,
+    required FocusStatus status,
+  }) {
+    final repo = ref.read(sessionRepositoryProvider);
+    final dbMode = mode == TimerMode.countdown
+        ? FocusMode.countdown
+        : FocusMode.countup;
+    if (status == FocusStatus.success) {
+      repo.saveSuccess(
+        startTime: startTime,
+        durationSeconds: durationSeconds,
+        mode: dbMode,
+      );
+    } else {
+      repo.saveFailure(
+        startTime: startTime,
+        durationSeconds: durationSeconds,
+        mode: dbMode,
+      );
+    }
   }
 
   void _cancelTicker() {

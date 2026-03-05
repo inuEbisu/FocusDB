@@ -6,7 +6,7 @@ part of 'timer_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$timerNotifierHash() => r'0e3948cf01dde5fdedf93090d979e45cb6527ca6';
+String _$timerNotifierHash() => r'564f7bfaed702a3c694045630e204df187303dbd';
 
 /// See also [TimerNotifier].
 @ProviderFor(TimerNotifier)
