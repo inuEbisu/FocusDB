@@ -39,13 +39,17 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   late final TextEditingController _endpointCtrl;
   late final TextEditingController _passwordCtrl;
   bool _connecting = false;
+  late bool _tls;
 
   @override
   void initState() {
     super.initState();
     _nicknameCtrl = TextEditingController(text: widget.settings.nickname);
     _endpointCtrl = TextEditingController(text: widget.settings.serverEndpoint);
-    _passwordCtrl = TextEditingController(text: widget.settings.serverPassword ?? '');
+    _passwordCtrl = TextEditingController(
+      text: widget.settings.serverPassword ?? '',
+    );
+    _tls = widget.settings.serverTls;
   }
 
   @override
@@ -101,9 +105,13 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
     setState(() => _connecting = true);
     try {
-      await _authenticate(endpoint, password);
+      await _authenticate(endpoint, password, _tls);
       await _notifier.save(
-        _current.copyWith(serverEndpoint: endpoint, serverPassword: password),
+        _current.copyWith(
+          serverEndpoint: endpoint,
+          serverPassword: password,
+          serverTls: _tls,
+        ),
       );
       if (mounted) {
         ScaffoldMessenger.of(
@@ -121,17 +129,10 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     }
   }
 
-  Future<void> _authenticate(String endpoint, String password) async {
-    final httpBase = endpoint
-        .replaceFirst('wss://', 'https://')
-        .replaceFirst('ws://', 'http://');
-    final base = httpBase.endsWith('/')
-        ? httpBase.substring(0, httpBase.length - 1)
-        : httpBase;
-
-    final uri = Uri.parse(
-      '$base/rooms',
-    ).replace(queryParameters: {'password': password});
+  Future<void> _authenticate(String endpoint, String password, bool tls) async {
+    final uri = tls
+        ? Uri.https(endpoint, '/rooms', {'password': password})
+        : Uri.http(endpoint, '/rooms', {'password': password});
 
     final client = HttpClient();
     try {
@@ -212,7 +213,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             controller: _endpointCtrl,
             decoration: const InputDecoration(
               labelText: '服务器地址',
-              hintText: 'ws://192.168.1.x:8080',
+              hintText: '192.168.1.x:8080',
               border: OutlineInputBorder(),
             ),
             keyboardType: TextInputType.url,
@@ -229,6 +230,12 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             ),
             obscureText: true,
           ),
+        ),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+          title: const Text('TLS (https/wss)'),
+          value: _tls,
+          onChanged: (v) => setState(() => _tls = v),
         ),
         if (settings.serverPassword != null)
           Padding(

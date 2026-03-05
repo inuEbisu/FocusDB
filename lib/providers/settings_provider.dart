@@ -12,6 +12,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.serverEndpoint = '',
     this.serverPassword,
+    this.serverTls = false,
   });
 
   final String nickname;
@@ -19,6 +20,7 @@ class AppSettings {
   final ThemeMode themeMode;
   final String serverEndpoint;
   final String? serverPassword;
+  final bool serverTls;
 
   AppSettings copyWith({
     String? nickname,
@@ -28,6 +30,7 @@ class AppSettings {
     String? serverEndpoint,
     String? serverPassword,
     bool clearPassword = false,
+    bool? serverTls,
   }) {
     return AppSettings(
       nickname: nickname ?? this.nickname,
@@ -37,6 +40,7 @@ class AppSettings {
       serverPassword: clearPassword
           ? null
           : (serverPassword ?? this.serverPassword),
+      serverTls: serverTls ?? this.serverTls,
     );
   }
 
@@ -46,6 +50,7 @@ class AppSettings {
     'themeMode': themeMode.index,
     'serverEndpoint': serverEndpoint,
     'serverPassword': serverPassword,
+    'serverTls': serverTls,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -54,6 +59,7 @@ class AppSettings {
     themeMode: ThemeMode.values[json['themeMode'] as int? ?? 0],
     serverEndpoint: json['serverEndpoint'] as String? ?? '',
     serverPassword: json['serverPassword'] as String? ?? '',
+    serverTls: json['serverTls'] as bool? ?? false,
   );
 }
 
