@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/timer_provider.dart';
+import '../utils/formatters.dart';
 
 class FocusPage extends ConsumerWidget {
   const FocusPage({super.key});
@@ -232,7 +233,7 @@ class _RunningView extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            _formatSeconds(displaySeconds),
+            formatSeconds(displaySeconds),
             style: theme.textTheme.displayLarge?.copyWith(
               fontSize: 80,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -319,7 +320,7 @@ class _DoneView extends ConsumerWidget {
           Text('专注完成', style: theme.textTheme.headlineMedium),
           const SizedBox(height: 8),
           Text(
-            '共专注 ${_formatSeconds(state.elapsedSeconds)}',
+            '共专注 ${formatSeconds(state.elapsedSeconds)}',
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 48),
@@ -357,7 +358,7 @@ class _FailedView extends ConsumerWidget {
           Text('专注失败', style: theme.textTheme.headlineMedium),
           const SizedBox(height: 8),
           Text(
-            '已专注 ${_formatSeconds(state.elapsedSeconds)}',
+            '已专注 ${formatSeconds(state.elapsedSeconds)}',
             style: theme.textTheme.titleMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -375,16 +376,4 @@ class _FailedView extends ConsumerWidget {
       ),
     );
   }
-}
-
-// Helpers
-
-String _formatSeconds(int total) {
-  final h = total ~/ 3600;
-  final m = (total % 3600) ~/ 60;
-  final s = total % 60;
-  if (h > 0) {
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-  return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../repositories/session_repository.dart';
+import '../utils/formatters.dart';
 
 class StatsPage extends ConsumerStatefulWidget {
   const StatsPage({super.key});
@@ -58,7 +59,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                     Expanded(
                       child: _SummaryCard(
                         label: '历史总时长',
-                        value: _formatDuration(totalDuration),
+                        value: formatDurationShort(totalDuration),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -253,7 +254,7 @@ class _DayDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final label = day != null ? _dateLabel(day!) : '请选择日期';
+    final label = day != null ? formatDateLabel(day!) : '请选择日期';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,7 +265,7 @@ class _DayDetail extends StatelessWidget {
           Text('暂无记录', style: theme.textTheme.bodyMedium),
         ] else ...[
           Text(
-            "总时长 ${_formatDuration(stats!.totalDuration)}，失败 ${stats!.failureCount} 次",
+            "总时长 ${formatDurationShort(stats!.totalDuration)}，失败 ${stats!.failureCount} 次",
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -272,15 +273,6 @@ class _DayDetail extends StatelessWidget {
         ],
       ],
     );
-  }
-
-  String _dateLabel(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    if (d == today) return '今天';
-    final yesterday = today.subtract(const Duration(days: 1));
-    if (d == yesterday) return '昨天';
-    return '${d.month}月${d.day}日';
   }
 }
 
@@ -297,8 +289,8 @@ class _SessionTile extends StatelessWidget {
     final endLocal = session.endTime?.toLocal();
 
     final timeLabel = isSuccess && endLocal != null
-        ? '${_hm(startLocal)} – ${_hm(endLocal)}'
-        : _hm(startLocal);
+        ? '${formatHm(startLocal)} – ${formatHm(endLocal)}'
+        : formatHm(startLocal);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -314,7 +306,7 @@ class _SessionTile extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(child: Text(timeLabel, style: theme.textTheme.bodyMedium)),
           Text(
-            _formatDuration(session.durationSeconds),
+            formatDurationShort(session.durationSeconds),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -323,16 +315,4 @@ class _SessionTile extends StatelessWidget {
       ),
     );
   }
-
-  String _hm(DateTime dt) =>
-      '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-}
-
-// Helpers
-
-String _formatDuration(int seconds) {
-  final h = seconds ~/ 3600;
-  final m = (seconds % 3600) ~/ 60;
-  if (h > 0) return '${h}h ${m}m';
-  return '${m}m';
 }
