@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'pages/focus_page.dart';
+import 'pages/room_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/settings_page.dart';
 
@@ -18,6 +19,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/focus', builder: (_, __) => const FocusPage()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/room', builder: (_, __) => const RoomPage()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
@@ -43,6 +47,7 @@ class ScaffoldWithNavBar extends StatelessWidget {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.bar_chart), label: '统计'),
           NavigationDestination(icon: Icon(Icons.timer), label: '专注'),
+          NavigationDestination(icon: Icon(Icons.people), label: '联机'),
           NavigationDestination(icon: Icon(Icons.settings), label: '设置'),
         ],
       ),
