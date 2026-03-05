@@ -47,8 +47,9 @@ dependencies:
   # WebSocket
   web_socket_channel: ^3.0.1
 
-  # Image picker (avatar)
+  # Image picker + crop (avatar)
   image_picker: ^1.1.2
+  crop_your_image: ^1.1.0
 
   # UUID generation
   uuid: ^4.5.1

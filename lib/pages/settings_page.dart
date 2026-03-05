@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,9 +62,17 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
 
-    final bytes = await file.readAsBytes();
+    final imageBytes = await file.readAsBytes();
+    if (!mounted) return;
+
+    final cropped = await showDialog<Uint8List>(
+      context: context,
+      builder: (_) => _CropDialog(imageBytes: imageBytes),
+    );
+    if (cropped == null) return;
+
     final compressed = await FlutterImageCompress.compressWithList(
-      bytes,
+      cropped,
       minWidth: 256,
       minHeight: 256,
       quality: 80,
@@ -286,6 +295,71 @@ class _AvatarWidget extends StatelessWidget {
                 size: 14,
                 color: Theme.of(context).colorScheme.onPrimaryContainer,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CropDialog extends StatefulWidget {
+  const _CropDialog({required this.imageBytes});
+  final Uint8List imageBytes;
+
+  @override
+  State<_CropDialog> createState() => _CropDialogState();
+}
+
+class _CropDialogState extends State<_CropDialog> {
+  final _controller = CropController();
+  bool _cropping = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text('裁剪头像', style: Theme.of(context).textTheme.titleMedium),
+          ),
+          SizedBox(
+            width: double.infinity,
+            height: 320,
+            child: Crop(
+              image: widget.imageBytes,
+              controller: _controller,
+              withCircleUi: true,
+              onCropped: (data) => Navigator.pop(context, data),
+              onStatusChanged: (status) {
+                setState(() => _cropping = status == CropStatus.cropping);
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('取消'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _cropping ? null : _controller.cropCircle,
+                  child: _cropping
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('确定'),
+                ),
+              ],
             ),
           ),
         ],
