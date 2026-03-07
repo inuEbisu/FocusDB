@@ -362,7 +362,7 @@ class _DoneView extends ConsumerWidget {
           ),
           const SizedBox(height: 48),
           FilledButton(
-            onPressed: notifier.stop,
+            onPressed: notifier.reset,
             style: FilledButton.styleFrom(
               minimumSize: const Size(120, 44),
               shape: const StadiumBorder(),
@@ -402,7 +402,7 @@ class _FailedView extends ConsumerWidget {
           ),
           const SizedBox(height: 48),
           FilledButton(
-            onPressed: notifier.stop,
+            onPressed: notifier.reset,
             style: FilledButton.styleFrom(
               minimumSize: const Size(120, 44),
               shape: const StadiumBorder(),

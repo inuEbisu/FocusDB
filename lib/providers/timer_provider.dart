@@ -102,7 +102,7 @@ class TimerNotifier extends _$TimerNotifier {
     _startTicker();
   }
 
-  void stop() {
+  void reset() {
     _cancelAll();
     _totalPausedSeconds = 0;
     _backgroundTime = null;
