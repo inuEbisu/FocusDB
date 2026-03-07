@@ -31,7 +31,11 @@ class _AboutPageState extends State<AboutPage> {
           Center(
             child: Column(
               children: [
-                const FlutterLogo(size: 72),
+                Image.asset(
+                  'assets/icon/app_icon.png',
+                  width: 128,
+                  height: 128,
+                ),
                 const SizedBox(height: 16),
                 Text('FocusDB', style: theme.textTheme.headlineMedium),
                 if (_version.isNotEmpty) ...[
