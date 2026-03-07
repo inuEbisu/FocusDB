@@ -26,16 +26,21 @@ class _FocusDBAppState extends ConsumerState<FocusDBApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref
-        .watch(settingsNotifierProvider)
-        .valueOrNull
-        ?.themeMode ?? ThemeMode.system;
+    final themeMode =
+        ref.watch(settingsNotifierProvider).valueOrNull?.themeMode ??
+        ThemeMode.system;
     return MaterialApp.router(
       title: 'FocusDB',
       routerConfig: router,
       themeMode: themeMode,
-      theme: ThemeData(colorSchemeSeed: Colors.teal, brightness: Brightness.light),
-      darkTheme: ThemeData(colorSchemeSeed: Colors.teal, brightness: Brightness.dark),
+      theme: ThemeData(
+        colorSchemeSeed: Colors.teal,
+        brightness: Brightness.light,
+      ),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.teal,
+        brightness: Brightness.dark,
+      ),
     );
   }
 }

@@ -35,8 +35,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
 
   AppSettings get _current =>
       ref.read(settingsNotifierProvider).valueOrNull ?? const AppSettings();
-  SettingsNotifier get _notifier =>
-      ref.read(settingsNotifierProvider.notifier);
+  SettingsNotifier get _notifier => ref.read(settingsNotifierProvider.notifier);
 
   Future<void> _connect() async {
     final endpoint = _endpointCtrl.text.trim();
@@ -54,21 +53,22 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
         ),
       );
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('连接成功')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('连接成功')));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('连接失败: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('连接失败: $e')));
       }
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
   }
 
-  Future<void> _authenticate(
-      String endpoint, String password, bool tls) async {
+  Future<void> _authenticate(String endpoint, String password, bool tls) async {
     final uri = tls
         ? Uri.https(endpoint, '/rooms', {'password': password})
         : Uri.http(endpoint, '/rooms', {'password': password});
@@ -90,7 +90,8 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsNotifierProvider).valueOrNull ?? _current;
+    final settings =
+        ref.watch(settingsNotifierProvider).valueOrNull ?? _current;
 
     return Scaffold(
       appBar: AppBar(title: const Text('服务器')),
@@ -133,8 +134,8 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
               child: Text(
                 '已连接',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ),
             ),
           Padding(

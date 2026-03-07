@@ -157,8 +157,16 @@ class RoomNotifier extends _$RoomNotifier {
 
   Future<String> _createRoom(String endpoint, String password, bool tls) async {
     final uri = tls
-        ? Uri.https(endpoint, '/rooms', password.isNotEmpty ? {'password': password} : null)
-        : Uri.http(endpoint, '/rooms', password.isNotEmpty ? {'password': password} : null);
+        ? Uri.https(
+            endpoint,
+            '/rooms',
+            password.isNotEmpty ? {'password': password} : null,
+          )
+        : Uri.http(
+            endpoint,
+            '/rooms',
+            password.isNotEmpty ? {'password': password} : null,
+          );
 
     final client = HttpClient();
     try {
@@ -181,7 +189,12 @@ class RoomNotifier extends _$RoomNotifier {
     }
   }
 
-  Future<void> _connectWs(String endpoint, String code, String password, bool tls) async {
+  Future<void> _connectWs(
+    String endpoint,
+    String code,
+    String password,
+    bool tls,
+  ) async {
     await _closeWs();
 
     final params = password.isNotEmpty ? {'password': password} : null;

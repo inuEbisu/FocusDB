@@ -16,25 +16,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, navigationShell) =>
             ScaffoldWithNavBar(navigationShell: navigationShell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/stats', builder: (_, __) => const StatsPage()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/focus', builder: (_, __) => const FocusPage()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/room', builder: (_, __) => const RoomPage()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/settings',
-              builder: (_, __) => const SettingsPage(),
-              routes: [
-                GoRoute(path: 'about', builder: (_, __) => const AboutPage()),
-                GoRoute(path: 'server', builder: (_, __) => const ServerSettingsPage()),
-              ],
-            ),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/stats', builder: (_, __) => const StatsPage()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/focus', builder: (_, __) => const FocusPage()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/room', builder: (_, __) => const RoomPage()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (_, __) => const SettingsPage(),
+                routes: [
+                  GoRoute(path: 'about', builder: (_, __) => const AboutPage()),
+                  GoRoute(
+                    path: 'server',
+                    builder: (_, __) => const ServerSettingsPage(),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     ],
