@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/room_provider.dart';
 import '../utils/formatters.dart';
@@ -35,7 +35,19 @@ class _RoomPageState extends ConsumerState<RoomPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: connected ? Text('房间 ${roomState.roomCode}') : const Text('联机'),
+        title: connected
+            ? GestureDetector(
+                onLongPress: () {
+                  Clipboard.setData(
+                    ClipboardData(text: roomState.roomCode ?? ''),
+                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('已复制房间码')));
+                },
+                child: Text('房间 ${roomState.roomCode}'),
+              )
+            : const Text('联机'),
         actions: [
           if (connected)
             IconButton(
