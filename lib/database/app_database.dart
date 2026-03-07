@@ -36,11 +36,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<FocusSession>> getAllSessions() => (select(
     focusSessions,
-  )..orderBy([(t) => OrderingTerm.desc(t.startTime)])).get();
+  )..orderBy([(t) => OrderingTerm.asc(t.startTime)])).get();
 
   Stream<List<FocusSession>> watchAllSessions() => (select(
     focusSessions,
-  )..orderBy([(t) => OrderingTerm.desc(t.startTime)])).watch();
+  )..orderBy([(t) => OrderingTerm.asc(t.startTime)])).watch();
 
   Future<void> insertSession(FocusSessionsCompanion session) =>
       into(focusSessions).insert(session);
