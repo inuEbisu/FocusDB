@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import '../providers/settings_provider.dart';
+import '../repositories/session_repository.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -96,6 +99,82 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
   Future<void> _setTheme(ThemeMode mode) async {
     await _notifier.save(_current.copyWith(themeMode: mode));
+  }
+
+  Future<void> _exportData() async {
+    try {
+      final repo = ref.read(sessionRepositoryProvider);
+      final file = await repo.exportToFile();
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], text: 'FocusDB 数据导出'),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('导出失败: $e')));
+      }
+    }
+  }
+
+  Future<void> _importData() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+    if (result == null || result.files.single.path == null) return;
+
+    final jsonString = await File(result.files.single.path!).readAsString();
+
+    // Parse first to get count for the confirmation dialog.
+    final int count;
+    try {
+      final root = jsonDecode(jsonString) as Map<String, dynamic>;
+      count = (root['sessions'] as List).length;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('文件格式错误')));
+      }
+      return;
+    }
+
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('导入数据'),
+        content: Text('将清空现有数据并导入 $count 条记录，确定继续吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('导入'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final repo = ref.read(sessionRepositoryProvider);
+      final imported = await repo.importJson(jsonString);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('已导入 $imported 条记录')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('导入失败: $e')));
+      }
+    }
   }
 
   Future<void> _connect() async {
@@ -259,6 +338,25 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                   )
                 : const Text('连接'),
           ),
+        ),
+
+        const Divider(),
+
+        // Data section
+        _SectionHeader(label: '数据'),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+          leading: const Icon(Icons.upload_file_outlined),
+          title: const Text('导出数据'),
+          subtitle: const Text('将所有专注记录导出为 JSON 文件'),
+          onTap: _exportData,
+        ),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+          leading: const Icon(Icons.download_outlined),
+          title: const Text('导入数据'),
+          subtitle: const Text('从 JSON 文件导入（将覆盖现有数据）'),
+          onTap: _importData,
         ),
       ],
     );

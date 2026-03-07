@@ -45,6 +45,11 @@ class AppDatabase extends _$AppDatabase {
   Future<void> insertSession(FocusSessionsCompanion session) =>
       into(focusSessions).insert(session);
 
+  Future<void> deleteAllSessions() => delete(focusSessions).go();
+
+  Future<void> insertSessions(List<FocusSessionsCompanion> sessions) =>
+      batch((b) => b.insertAll(focusSessions, sessions));
+
   /// Returns all sessions grouped by date (local).
   Stream<Map<DateTime, List<FocusSession>>> watchSessionsByDate() {
     return watchAllSessions().map((sessions) {
