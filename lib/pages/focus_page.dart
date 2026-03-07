@@ -219,9 +219,46 @@ class _RunningView extends ConsumerWidget {
   const _RunningView({required this.state});
   final TimerState state;
 
+  Future<void> _confirmAbandon(BuildContext context, WidgetRef ref) async {
+    final notifier = ref.read(timerNotifierProvider.notifier);
+    final mode = state.mode;
+    final elapsed = state.elapsedSeconds;
+    final willSucceed = mode == TimerMode.countup && elapsed >= 5 * 60;
+
+    final String message;
+    if (mode == TimerMode.countdown) {
+      message = '放弃后将记录一次失败，确定要放弃吗？';
+    } else if (willSucceed) {
+      message = '已专注超过 5 分钟，放弃后将记录一次成功，确定要放弃吗？';
+    } else {
+      message = '专注未满 5 分钟，放弃后将记录一次失败，确定要放弃吗？';
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('放弃专注'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('继续专注'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('放弃'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      notifier.abandon();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(timerNotifierProvider.notifier);
     final theme = Theme.of(context);
 
     final displaySeconds = state.mode == TimerMode.countdown
@@ -248,7 +285,7 @@ class _RunningView extends ConsumerWidget {
           ),
           const SizedBox(height: 64),
           OutlinedButton(
-            onPressed: notifier.stop,
+            onPressed: () => _confirmAbandon(context, ref),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(120, 44),
               shape: const StadiumBorder(),

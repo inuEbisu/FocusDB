@@ -114,6 +114,28 @@ class TimerNotifier extends _$TimerNotifier {
     );
   }
 
+  void abandon() {
+    assert(state.status == TimerStatus.running);
+    _cancelAll();
+    final elapsed = state.elapsedSeconds;
+    final isSuccess = state.mode == TimerMode.countup && elapsed >= 5 * 60;
+    _saveSession(
+      startTime: state.sessionStartTime ?? DateTime.now(),
+      durationSeconds: elapsed,
+      mode: state.mode,
+      status: isSuccess ? FocusStatus.success : FocusStatus.failed,
+    );
+    if (isSuccess) {
+      state = state.copyWith(status: TimerStatus.done, elapsedSeconds: elapsed);
+    } else {
+      state = state.copyWith(
+        status: TimerStatus.failed,
+        elapsedSeconds: elapsed,
+        warningSecondsLeft: 0,
+      );
+    }
+  }
+
   /// Called when app goes to background.
   void onBackground() {
     if (state.status != TimerStatus.running) return;
@@ -134,8 +156,7 @@ class TimerNotifier extends _$TimerNotifier {
 
     final bgTime = _backgroundTime;
     if (bgTime != null) {
-      final secondsInBackground =
-          DateTime.now().difference(bgTime).inSeconds;
+      final secondsInBackground = DateTime.now().difference(bgTime).inSeconds;
       if (secondsInBackground > 5) {
         _fail(elapsedSeconds: _pausedElapsed);
         _backgroundTime = null;
