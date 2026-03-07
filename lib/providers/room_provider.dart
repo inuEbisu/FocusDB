@@ -133,10 +133,17 @@ class RoomNotifier extends _$RoomNotifier {
       clearError: true,
     );
 
+    final trimmedCode = code.trim();
     try {
+      await _checkRoomExists(
+        settings.serverEndpoint,
+        trimmedCode,
+        settings.serverPassword ?? '',
+        settings.serverTls,
+      );
       await _connectWs(
         settings.serverEndpoint,
-        code.trim(),
+        trimmedCode,
         settings.serverPassword ?? '',
         settings.serverTls,
       );
@@ -184,6 +191,39 @@ class RoomNotifier extends _$RoomNotifier {
       final code = json['code'] as String?;
       if (code == null) throw Exception('服务器未返回房间码');
       return code;
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> _checkRoomExists(
+    String endpoint,
+    String code,
+    String password,
+    bool tls,
+  ) async {
+    final uri = tls
+        ? Uri.https(
+            endpoint,
+            '/rooms/$code',
+            password.isNotEmpty ? {'password': password} : null,
+          )
+        : Uri.http(
+            endpoint,
+            '/rooms/$code',
+            password.isNotEmpty ? {'password': password} : null,
+          );
+
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(uri);
+      final response = await request.close();
+      await response.drain<void>();
+      if (response.statusCode == 404) throw Exception('房间不存在');
+      if (response.statusCode == 401) throw Exception('密码错误');
+      if (response.statusCode != 200) {
+        throw Exception('加入房间失败 (${response.statusCode})');
+      }
     } finally {
       client.close();
     }
