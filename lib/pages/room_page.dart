@@ -74,7 +74,13 @@ class _RoomPageState extends ConsumerState<RoomPage> {
         ),
         _ => _LobbyView(
           codeCtrl: _codeCtrl,
-          errorMessage: roomState.errorMessage,
+          errorMessage: roomState.errorCode != null
+              ? switch (roomState.errorCode!) {
+                  RoomErrorCode.roomNotFound => '房间不存在',
+                  RoomErrorCode.wrongPassword => '密码错误',
+                  RoomErrorCode.serverError => '服务器错误',
+                }
+              : roomState.exception?.toString(),
           hasServer: hasServer,
           connecting: connecting,
           onCreateRoom: notifier.createAndJoin,

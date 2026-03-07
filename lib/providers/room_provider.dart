@@ -46,24 +46,34 @@ class RoomMember {
 
 enum RoomConnectionStatus { disconnected, connecting, connected, error }
 
+/// Known business errors returned by the server.
+enum RoomErrorCode { roomNotFound, wrongPassword, serverError }
+
 class RoomState {
   const RoomState({
     this.connectionStatus = RoomConnectionStatus.disconnected,
     this.roomCode,
     this.members = const [],
-    this.errorMessage,
+    this.errorCode,
+    this.exception,
   });
 
   final RoomConnectionStatus connectionStatus;
   final String? roomCode;
   final List<RoomMember> members;
-  final String? errorMessage;
+
+  /// Set when the server returns a known business error (4xx).
+  final RoomErrorCode? errorCode;
+
+  /// Set when an unexpected exception occurs (network failure, etc.).
+  final Object? exception;
 
   RoomState copyWith({
     RoomConnectionStatus? connectionStatus,
     String? roomCode,
     List<RoomMember>? members,
-    String? errorMessage,
+    RoomErrorCode? errorCode,
+    Object? exception,
     bool clearError = false,
     bool clearCode = false,
   }) {
@@ -71,7 +81,8 @@ class RoomState {
       connectionStatus: connectionStatus ?? this.connectionStatus,
       roomCode: clearCode ? null : (roomCode ?? this.roomCode),
       members: members ?? this.members,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      exception: clearError ? null : (exception ?? this.exception),
     );
   }
 }
@@ -116,10 +127,17 @@ class RoomNotifier extends _$RoomNotifier {
         settings.serverPassword ?? '',
         settings.serverTls,
       );
+    } on _HttpStatusException catch (e) {
+      state = state.copyWith(
+        connectionStatus: RoomConnectionStatus.error,
+        errorCode: e.statusCode == 401
+            ? RoomErrorCode.wrongPassword
+            : RoomErrorCode.serverError,
+      );
     } catch (e) {
       state = state.copyWith(
         connectionStatus: RoomConnectionStatus.error,
-        errorMessage: e.toString(),
+        exception: e,
       );
     }
   }
@@ -134,13 +152,22 @@ class RoomNotifier extends _$RoomNotifier {
     );
 
     final trimmedCode = code.trim();
+
     try {
-      await _checkRoomExists(
+      final checkError = await _checkRoomExists(
         settings.serverEndpoint,
         trimmedCode,
         settings.serverPassword ?? '',
         settings.serverTls,
       );
+      if (checkError != null) {
+        state = state.copyWith(
+          connectionStatus: RoomConnectionStatus.error,
+          errorCode: checkError,
+        );
+        return;
+      }
+
       await _connectWs(
         settings.serverEndpoint,
         trimmedCode,
@@ -150,7 +177,7 @@ class RoomNotifier extends _$RoomNotifier {
     } catch (e) {
       state = state.copyWith(
         connectionStatus: RoomConnectionStatus.error,
-        errorMessage: e.toString(),
+        exception: e,
       );
     }
   }
@@ -180,13 +207,10 @@ class RoomNotifier extends _$RoomNotifier {
       final request = await client.postUrl(uri);
       request.contentLength = 0;
       final response = await request.close();
-
       final body = await response.transform(utf8.decoder).join();
-      if (response.statusCode == 401) throw Exception('密码错误');
       if (response.statusCode != 201) {
-        throw Exception('创建房间失败 (${response.statusCode})');
+        throw _HttpStatusException(response.statusCode);
       }
-
       final json = jsonDecode(body) as Map<String, dynamic>;
       final code = json['code'] as String?;
       if (code == null) throw Exception('服务器未返回房间码');
@@ -196,7 +220,9 @@ class RoomNotifier extends _$RoomNotifier {
     }
   }
 
-  Future<void> _checkRoomExists(
+  /// Returns a [RoomErrorCode] for known business errors, null on success.
+  /// Throws on unexpected errors (network failure, etc.).
+  Future<RoomErrorCode?> _checkRoomExists(
     String endpoint,
     String code,
     String password,
@@ -219,11 +245,12 @@ class RoomNotifier extends _$RoomNotifier {
       final request = await client.getUrl(uri);
       final response = await request.close();
       await response.drain<void>();
-      if (response.statusCode == 404) throw Exception('房间不存在');
-      if (response.statusCode == 401) throw Exception('密码错误');
-      if (response.statusCode != 200) {
-        throw Exception('加入房间失败 (${response.statusCode})');
-      }
+      return switch (response.statusCode) {
+        200 => null,
+        401 => RoomErrorCode.wrongPassword,
+        404 => RoomErrorCode.roomNotFound,
+        _ => RoomErrorCode.serverError,
+      };
     } finally {
       client.close();
     }
@@ -247,10 +274,10 @@ class RoomNotifier extends _$RoomNotifier {
 
     _sub = _channel!.stream.listen(
       _onMessage,
-      onError: (_) {
+      onError: (e) {
         state = state.copyWith(
           connectionStatus: RoomConnectionStatus.error,
-          errorMessage: '连接断开',
+          exception: e,
           members: const [],
           clearCode: true,
         );
@@ -349,4 +376,9 @@ class RoomNotifier extends _$RoomNotifier {
     TimerStatus.done => 'done',
     TimerStatus.failed => 'failed',
   };
+}
+
+class _HttpStatusException implements Exception {
+  const _HttpStatusException(this.statusCode);
+  final int statusCode;
 }
