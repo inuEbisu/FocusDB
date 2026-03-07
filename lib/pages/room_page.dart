@@ -151,7 +151,7 @@ class _LobbyView extends StatelessWidget {
               ),
               if (errorMessage != null) ...[
                 const SizedBox(height: 16),
-                Text(
+                SelectableText(
                   errorMessage!,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
