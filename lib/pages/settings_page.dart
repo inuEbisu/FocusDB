@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../providers/settings_provider.dart';
@@ -357,6 +358,17 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           title: const Text('导入数据'),
           subtitle: const Text('从 JSON 文件导入（将覆盖现有数据）'),
           onTap: _importData,
+        ),
+
+        const Divider(),
+
+        _SectionHeader(label: '其他'),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+          leading: const Icon(Icons.info_outline),
+          title: const Text('关于'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/about'),
         ),
       ],
     );

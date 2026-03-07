@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'pages/focus_page.dart';
 import 'pages/room_page.dart';
 import 'pages/stats_page.dart';
+import 'pages/about_page.dart';
 import 'pages/settings_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -24,7 +25,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/room', builder: (_, __) => const RoomPage()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
+            GoRoute(
+              path: '/settings',
+              builder: (_, __) => const SettingsPage(),
+              routes: [
+                GoRoute(path: 'about', builder: (_, __) => const AboutPage()),
+              ],
+            ),
           ]),
         ],
       ),
