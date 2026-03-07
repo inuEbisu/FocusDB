@@ -266,21 +266,36 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
         // Theme section
         _SectionHeader(label: '外观'),
-        RadioGroup<ThemeMode>(
-          groupValue: settings.themeMode,
-          onChanged: (v) {
-            if (v != null) _setTheme(v);
-          },
-          child: Column(
-            children: ThemeMode.values
-                .map(
-                  (mode) => RadioListTile<ThemeMode>(
-                    title: Text(_themeModeLabel(mode)),
-                    value: mode,
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+          leading: const Icon(Icons.brightness_6_outlined),
+          title: const Text('主题'),
+          subtitle: Text(_themeModeLabel(settings.themeMode)),
+          onTap: () async {
+            final result = await showDialog<ThemeMode>(
+              context: context,
+              builder: (ctx) => SimpleDialog(
+                title: const Text('选择主题'),
+                children: [
+                  RadioGroup<ThemeMode>(
+                    groupValue: settings.themeMode,
+                    onChanged: (v) => Navigator.pop(ctx, v),
+                    child: Column(
+                      children: ThemeMode.values
+                          .map(
+                            (mode) => RadioListTile<ThemeMode>(
+                              title: Text(_themeModeLabel(mode)),
+                              value: mode,
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
-                )
-                .toList(),
-          ),
+                ],
+              ),
+            );
+            if (result != null) _setTheme(result);
+          },
         ),
 
         const Divider(),
