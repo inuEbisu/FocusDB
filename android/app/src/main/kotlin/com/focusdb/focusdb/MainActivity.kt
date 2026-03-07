@@ -1,5 +1,7 @@
 package io.github.inuebisu.focusdb
 
+import android.app.KeyguardManager
+import android.content.Context
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,7 +17,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onPause() {
         super.onPause()
-        methodChannel?.invokeMethod("focus_lost", null)
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!km.isKeyguardLocked) {
+            methodChannel?.invokeMethod("focus_lost", null)
+        }
     }
 
     override fun onResume() {
@@ -25,10 +30,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            methodChannel?.invokeMethod("focus_gained", null)
-        } else {
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!hasFocus && !km.isKeyguardLocked) {
             methodChannel?.invokeMethod("focus_lost", null)
+        } else if (hasFocus) {
+            methodChannel?.invokeMethod("focus_gained", null)
         }
     }
 }
