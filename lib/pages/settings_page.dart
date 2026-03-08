@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../providers/settings_provider.dart';
@@ -70,13 +70,11 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     );
     if (cropped == null) return;
 
-    final compressed = await FlutterImageCompress.compressWithList(
-      cropped,
-      minWidth: 256,
-      minHeight: 256,
-      quality: 80,
-      format: CompressFormat.jpeg,
-    );
+    // Resize to 256×256 and encode as JPEG
+    final decoded = img.decodeImage(cropped);
+    if (decoded == null) return;
+    final resized = img.copyResize(decoded, width: 256, height: 256);
+    final compressed = Uint8List.fromList(img.encodeJpg(resized, quality: 80));
     final base64 = base64Encode(compressed);
     await _notifier.save(_current.copyWith(avatarBase64: base64));
   }

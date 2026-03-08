@@ -47,15 +47,15 @@ dependencies:
   # WebSocket
   web_socket_channel: ^3.0.1
 
-  # Image picker + crop (avatar)
+  # Image picker + crop + compress (avatar)
   image_picker: ^1.1.2
   crop_your_image: ^1.1.0
+  image: ^4.3.0
 
   # UUID generation
   uuid: ^4.5.1
 
   shared_preferences: ^2.5.4
-  flutter_image_compress: ^2.4.0
   share_plus: ^12.0.1
   file_picker: ^10.3.10
   package_info_plus: ^9.0.0
