@@ -169,14 +169,22 @@ class _Heatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Build a grid of weeks. Show ~26 weeks ending today.
+    // Build a grid of weeks ending today, at least 26 weeks,
+    // extended to cover the earliest record if older.
     final today = DateTime.now();
     final todayNorm = DateTime(today.year, today.month, today.day);
 
     // Align to Sunday as week start.
     final weekday = todayNorm.weekday % 7; // Sun=0
     final gridEnd = todayNorm.add(Duration(days: 6 - weekday));
-    const totalWeeks = 26;
+
+    int totalWeeks = 26;
+    if (statsMap.isNotEmpty) {
+      final earliest = statsMap.keys.reduce((a, b) => a.isBefore(b) ? a : b);
+      final weeksToEarliest = (gridEnd.difference(earliest).inDays / 7).ceil();
+      if (weeksToEarliest > totalWeeks) totalWeeks = weeksToEarliest;
+    }
+
     final gridStart = gridEnd.subtract(Duration(days: totalWeeks * 7 - 1));
 
     // Max duration for color scaling.
