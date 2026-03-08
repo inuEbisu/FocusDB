@@ -93,9 +93,28 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     try {
       final repo = ref.read(sessionRepositoryProvider);
       final file = await repo.exportToFile();
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], text: 'FocusDB 数据导出'),
-      );
+
+      if (Platform.isAndroid || Platform.isIOS) {
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path)], text: 'FocusDB 数据导出'),
+        );
+      } else {
+        // Desktop: prompt user to choose save location.
+        final savePath = await FilePicker.platform.saveFile(
+          dialogTitle: '导出数据',
+          fileName: 'focusdb_export.json',
+          type: FileType.custom,
+          allowedExtensions: ['json'],
+        );
+        if (savePath != null) {
+          await file.copy(savePath);
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('已导出到 $savePath')));
+          }
+        }
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
