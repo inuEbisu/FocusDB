@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="assets/icon/app_icon.png" width="160" />
+</p>
+
+<p align="right"><em>— Handwritten logo by <a href="https://github.com/inuEbisu">inuEbisu</a></em></p>
+
 # FocusDB
 
 简洁的专注计时工具，支持本地记录与局域网联机。
