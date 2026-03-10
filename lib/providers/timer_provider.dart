@@ -178,7 +178,7 @@ class TimerNotifier extends _$TimerNotifier {
 
       final elapsed =
           DateTime.now().difference(start).inSeconds - _totalPausedSeconds;
-      final next = elapsed.clamp(0, state.totalSeconds + 1);
+      final next = elapsed.clamp(0, 86400);
 
       if (state.mode == TimerMode.countdown && next >= state.totalSeconds) {
         _cancelAll();
